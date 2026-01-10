@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Orion Ultra Glow v4.0</title>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    :root { 
+      --gold: #d4af37; 
+      --gold-glow: rgba(212, 175, 55, 0.5);
+      --glass: rgba(255, 255, 255, 0.05); 
+      --glass-border: rgba(255, 255, 255, 0.15); 
+      --red: #ff4d4d; 
+    }
+    
+    body { 
+      margin: 0; padding: 0; min-height: 100vh; 
+      background: radial-gradient(circle at top, #001f3f 0%, #00050a 100%); 
+      background-attachment: fixed; font-family: 'Segoe UI', Roboto, sans-serif; 
+      color: white; display: flex; flex-direction: column; align-items: center; 
+      overflow-x: hidden; touch-action: manipulation; 
+    }
+
+    /* Animace pro rozbalování položek */
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(20px); filter: blur(5px); }
+      to { opacity: 1; transform: translateX(0); filter: blur(0); }
+    }
+
+    .header-orion { 
+      width: 100%; padding: 20px 0; background: rgba(0, 0, 0, 0.7); 
+      border-bottom: 2px solid var(--gold); text-align: center; position: relative;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.8);
+    }
+    .settings-trigger { position: absolute; right: 20px; top: 25px; cursor: pointer; color: var(--gold); filter: drop-shadow(0 0 5px var(--gold-glow)); }
+
+    .stat-container { display: flex; gap: 12px; width: 92%; max-width: 450px; margin: 20px 0; }
+    .stat-box { 
+      flex: 1; background: var(--glass); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+      padding: 15px; border-radius: 20px; border: 1px solid var(--glass-border); text-align: center;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    }
+    .stat-label { font-size: 10px; text-transform: uppercase; opacity: 0.6; letter-spacing: 1px; }
+    .stat-val { font-size: 22px; font-weight: 800; color: var(--gold); text-shadow: 0 0 10px var(--gold-glow); }
+
+    .grid-container { 
+      display: grid; grid-template-columns: 1fr 1fr; gap: 15px; padding: 10px; 
+      width: 100%; max-width: 450px; box-sizing: border-box; 
+    }
+
+    /* Styl dlaždic s GLOW efektem */
+    .tile { 
+      aspect-ratio: 1.1 / 1; border-radius: 24px; display: flex; flex-direction: column; 
+      align-items: center; justify-content: center; font-weight: bold; text-transform: uppercase; 
+      cursor: pointer; border: 1.5px solid var(--glass-border); transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+      font-size: 13px; background: rgba(255,255,255,0.03); position: relative; overflow: hidden;
+    }
+    .tile:active { transform: scale(0.92); filter: brightness(1.5); }
+    .tile i { margin-bottom: 10px; width: 32px; height: 32px; transition: transform 0.3s; }
+    .tile:hover i { transform: translateY(-5px); }
+
+    .pivo { border-color: #FFBF00; box-shadow: inset 0 0 15px rgba(255, 191, 0, 0.1), 0 0 15px rgba(255, 191, 0, 0.2); color: #FFBF00; }
+    .nealko { border-color: #00BFFF; box-shadow: inset 0 0 15px rgba(0, 191, 255, 0.1), 0 0 15px rgba(0, 191, 255, 0.2); color: #00BFFF; }
+    .panaky { border-color: #BD88FF; box-shadow: inset 0 0 15px rgba(189, 136, 255, 0.1), 0 0 15px rgba(189, 136, 255, 0.2); color: #BD88FF; }
+    .cig { border-color: #A0A0A0; box-shadow: inset 0 0 15px rgba(160, 160, 160, 0.1), 0 0 15px rgba(160, 160, 160, 0.2); color: #A0A0A0; }
+    .jidlo { border-color: #FF5E5E; box-shadow: inset 0 0 15px rgba(255, 94, 94, 0.1), 0 0 15px rgba(255, 94, 94, 0.2); color: #FF5E5E; }
+    .hi { border-color: #00FF7F; box-shadow: inset 0 0 15px rgba(0, 255, 127, 0.1), 0 0 15px rgba(0, 255, 127, 0.2); color: #00FF7F; }
+
+    /* Položky v kategorii */
+    .item-tile { 
+      background: rgba(255,255,255,0.07); border-radius: 16px; padding: 18px; 
+      display: flex; justify-content: space-between; margin-bottom: 10px; 
+      border: 1px solid var(--glass-border); border-left: 5px solid var(--gold);
+      animation: slideIn 0.3s ease forwards; opacity: 0;
+    }
+    .back-btn { 
+      background: var(--glass); border: 1px solid var(--gold); color: white; 
+      padding: 14px; border-radius: 15px; width: 100%; margin-bottom: 20px; 
+      font-weight: bold; text-transform: uppercase; letter-spacing: 1px;
+    }
+
+    .modal-overlay { 
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); 
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); z-index: 2000; 
+      padding: 20px; flex-direction: column; align-items: center; justify-content: center; 
+    }
+    .modal-content { 
+      background: linear-gradient(145deg, #001a33, #000b1a); border: 1px solid var(--gold); 
+      padding: 30px; border-radius: 30px; width: 90%; max-width: 380px; 
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6), 0 0 20px var(--gold-glow);
+    }
+
+    .history-section { 
+      width: 90%; max-width: 450px; margin: 25px 0; background: rgba(0,0,0,0.3); 
+      border-radius: 25px; padding: 20px; border: 1px solid var(--glass-border); 
+    }
+    .history-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 14px; }
+
+    #undoBar { 
+      display: none; position: fixed; top: 25px; width: 85%; max-width: 380px; 
+      background: var(--red); color: white; padding: 15px; border-radius: 18px; 
+      justify-content: space-between; align-items: center; z-index: 3000; 
+      box-shadow: 0 10px 30px rgba(255, 77, 77, 0.4); font-weight: bold;
+    }
+    .footer { margin: 50px 0; opacity: 0.3; font-size: 10px; letter-spacing: 2px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <div class="header-orion">
+    <h1 style="margin:0; letter-spacing:4px; font-weight:900;">ORION</h1>
+    <div class="settings-trigger" onclick="openSettings()"><i data-lucide="settings"></i></div>
+  </div>
+
+  <div id="undoBar">
+    <span>ZAPSÁNO DO TRŽBY</span>
+    <button onclick="undoLast()" style="background:white; border:none; padding:8px 15px; border-radius:10px; font-weight:900; color:var(--red);">ZPĚT</button>
+  </div>
+
+  <div class="stat-container">
+    <div class="stat-box">
+      <div class="stat-label">Dnešní tržba</div>
+      <div class="stat-val"><span id="total">0</span>,-</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">V kase celkem</div>
+      <div class="stat-val"><span id="cashTotal">0</span>,-</div>
+    </div>
+  </div>
+
+  <div id="mainMenu" class="grid-container">
+    <div class="tile pivo" onclick="openCat('Pivo')"><i data-lucide="beer"></i><span>Pivo</span></div>
+    <div class="tile nealko" onclick="openCat('Nealko')"><i data-lucide="cup-soda"></i><span>Nealko</span></div>
+    <div class="tile panaky" onclick="openCat('Panáky')"><i data-lucide="wine"></i><span>Panáky</span></div>
+    <div class="tile cig" onclick="openCat('Cigarety')"><i data-lucide="cigarette"></i><span>Cigarety</span></div>
+    <div class="tile jidlo" onclick="openCat('Jídlo')"><i data-lucide="cookie"></i><span>Pochutiny</span></div>
+    <div class="tile hi" onclick="openCat('HI')"><i data-lucide="clipboard-list"></i><span>HI / Ostatní</span></div>
+  </div>
+
+  <div id="subView" class="hidden" style="width:92%; max-width:450px;">
+    <button class="back-btn" onclick="showMain()">← Zpět do výběru</button>
+    <div id="itemsList"></div>
+  </div>
+
+  <div class="history-section">
+    <div style="font-size: 11px; color: var(--gold); margin-bottom: 15px; text-transform: uppercase; font-weight: bold; letter-spacing: 1px;">Poslední uzavřené směny</div>
+    <div id="dailyStats"></div>
+  </div>
+
+  <div id="startModal" class="modal-overlay">
+    <div class="modal-content">
+      <h2 style="color:var(--gold); margin-top:0; letter-spacing:1px;">NOVÁ SMĚNA</h2>
+      <p style="font-size: 13px; opacity:0.7; margin-bottom:20px;">Zadejte vklad, se kterým dnes začínáte:</p>
+      <input type="number" id="startVkladInput" placeholder="Zadej Kč..." style="margin-bottom:20px; width:100%; background:rgba(255,255,255,0.1); border:1px solid var(--gold); padding:15px; border-radius:15px; color:white; font-size:20px; text-align:center;">
+      <button class="btn-action" style="background:var(--gold); color:black; width:100%; padding:15px; border-radius:15px; font-weight:bold;" onclick="startSměna()">ZAHÁJIT SMĚNU</button>
+    </div>
+  </div>
+
+  <div id="settingsModal" class="modal-overlay">
+    <div class="modal-content">
+      <div style="display:flex; justify-content:space-between; margin-bottom:25px;">
+        <h2 style="margin:0; color:var(--gold); letter-spacing:1px;">ÚDRŽBA</h2>
+        <i data-lucide="x" onclick="closeSettings()" style="cursor:pointer;"></i>
+      </div>
+      
+      <label style="font-size:10px; color:var(--gold); opacity:0.8;">UPRAVIT VKLAD (Kč)</label>
+      <input type="number" id="editVklad" onchange="manualUpdate()" style="width:100%; background:rgba(255,255,255,0.05); border:1px solid var(--glass-border); padding:12px; border-radius:12px; color:white; margin-bottom:15px;">
+      
+      <label style="font-size:10px; color:var(--gold); opacity:0.8;">UPRAVIT TRŽBU (Kč)</label>
+      <input type="number" id="editTrzba" onchange="manualUpdate()" style="width:100%; background:rgba(255,255,255,0.05); border:1px solid var(--glass-border); padding:12px; border-radius:12px; color:white; margin-bottom:20px;">
+
+      <button class="btn-action" style="background:#00BFFF; color:white; width:100%; padding:12px; border-radius:12px; border:none; margin-bottom:10px; font-weight:bold;" onclick="copyReport()">KOPÍROVAT REPORT</button>
+      <button class="btn-action" style="background:var(--red); color:white; width:100%; padding:12px; border-radius:12px; border:none; font-weight:bold;" onclick="manualClose()">UZAVŘÍT SMĚNU NYNÍ</button>
+      
+      <button onclick="clearAll()" style="background:none; border:none; color:var(--red); font-size:9px; width:100%; margin-top:20px; opacity:0.4; letter-spacing:1px;">RESETOVAT CELOU APLIKACI</button>
+    </div>
+  </div>
+
+  <div class="footer">MARTIN KLEIN • ORION SYSTEM • 2026</div>
+
+  <script>
+    lucide.createIcons();
+    
+    let currentTotal = parseFloat(localStorage.getItem('orion_total')) || 0;
+    let vklad = parseFloat(localStorage.getItem('orion_vklad')) || 0;
+    let history = JSON.parse(localStorage.getItem('orion_history')) || [];
+    let lastPrice = 0;
+
+    function getBizDay() {
+      const now = new Date();
+      if (now.getHours() < 6) now.setDate(now.getDate() - 1);
+      return now.toLocaleDateString('cs-CZ');
+    }
+
+    const today = getBizDay();
+    const lastDay = localStorage.getItem('orion_last_day');
+
+    window.onload = () => {
+        if (!lastDay || lastDay !== today) {
+            document.getElementById('startModal').style.display = 'flex';
+        }
+        updateUI();
+    };
+
+    function startSměna() {
+        const val = parseFloat(document.getElementById('startVkladInput').value) || 0;
+        if (lastDay && lastDay !== today && currentTotal > 0) {
+            history.unshift({ date: lastDay, amount: currentTotal });
+            localStorage.setItem('orion_history', JSON.stringify(history));
+        }
+        currentTotal = 0;
+        vklad = val;
+        localStorage.setItem('orion_last_day', today);
+        save();
+        updateUI();
+        document.getElementById('startModal').style.display = 'none';
+    }
+
+    function updateUI() {
+      document.getElementById('total').innerText = currentTotal.toLocaleString();
+      document.getElementById('cashTotal').innerText = (currentTotal + vklad).toLocaleString();
+      document.getElementById('editVklad').value = vklad;
+      document.getElementById('editTrzba').value = currentTotal;
+      
+      const hDiv = document.getElementById('dailyStats');
+      hDiv.innerHTML = history.length ? history.map(h => `<div class="history-row"><span>Směna ${h.date}</span><b>${h.amount.toLocaleString()} Kč</b></div>`).join('') : '<div style="opacity:0.2; font-size:12px; text-align:center; padding:10px;">Zatím prázdno</div>';
+    }
+
+    function openCat(c) {
+      document.getElementById('mainMenu').classList.add('hidden');
+      document.getElementById('subView').classList.remove('hidden');
+      const l = document.getElementById('itemsList'); l.innerHTML = '';
+      
+      const cats = {
+        'Pivo': [{n:'Točené Pivo', p:46}, {n:'Pivo 12°', p:51}, {n:'Pivo 11°', p:48}, {n:'Ovocné Pivo Nealko', p:39}, {n:'Pito Nealko', p:29}],
+        'Nealko': [{n:'Pepsi', p:45}, {n:'Redbull', p:55}, {n:'Toma Džus', p:40}, {n:'Tonic Sklo', p:45}, {n:'Mattoni/Prime', p:25}, {n:'Voda Perlivá', p:28}, {n:'Káva', p:40}, {n:'Čaj', p:19}],
+        'Panáky': [{n:'Zacapa', p:190}, {n:'Legendario', p:75}, {n:'J. Daniels', p:70}, {n:'Jameson/Tull/Jagermeister', p:60}, {n:'Gin/Finská/Rep', p:50}, {n:'Captain Morgan', p:50}, {n:'Bozkov', p:39}, {n:'Borovička', p:30}],
+        'Cigarety': [{n:'Camel B/Y', p:168}, {n:'Camel W/B', p:157}, {n:'Marlboro Gold', p:169}, {n:'Malboro Red', p:174}, {n:'Malboro Red(s)', p:159}, {n:'Malboro Craft', p:154}, {n:'LM', p:151}, {n:'Rothmans', p:154}],
+        'Jídlo': [{n:'Milka Velká', p:129}, {n:'Milka Malá', p:109}, {n:'Lindor', p:80}, {n:'Pistácie', p:54}, {n:'Chipsy', p:18}, {n:'Arašídy', p:20}, {n:'Doutníky', p:25}],
+        'HI': [{n:'Víno 1l', p:290}, {n:'Láhev vína', p:280}, {n:'Alco Drink', p:55}, {n:'Frisco', p:47}, {n:'Beast', p:25}, {n:'Skládka', p:25}, {n:'Doplatek', p:10}]
+      };
+
+      cats[c].forEach((it, index) => {
+        const d = document.createElement('div'); d.className = 'item-tile';
+        d.style.animationDelay = (index * 0.05) + 's';
+        d.onclick = () => { currentTotal += it.p; lastPrice = it.p; save(); updateUI(); showUndo(); };
+        d.innerHTML = `<span>${it.n}</span><b>${it.p},-</b>`;
+        l.appendChild(d);
+      });
+    }
+
+    function save() { localStorage.setItem('orion_total', currentTotal); localStorage.setItem('orion_vklad', vklad); }
+    function showMain() { document.getElementById('mainMenu').classList.remove('hidden'); document.getElementById('subView').classList.add('hidden'); }
+    function openSettings() { document.getElementById('settingsModal').style.display = 'flex'; }
+    function closeSettings() { document.getElementById('settingsModal').style.display = 'none'; }
+    
+    function manualUpdate() {
+        vklad = parseFloat(document.getElementById('editVklad').value) || 0;
+        currentTotal = parseFloat(document.getElementById('editTrzba').value) || 0;
+        save(); updateUI();
+    }
+
+    function manualClose() {
+      if(confirm("Uzavřít směnu a uložit " + currentTotal + " Kč?")) {
+        history.unshift({ date: getBizDay() + " (Manuál)", amount: currentTotal });
+        localStorage.setItem('orion_history', JSON.stringify(history));
+        currentTotal = 0; save(); updateUI(); closeSettings();
+      }
+    }
+
+    function copyReport() {
+      const text = `ORION REPORT (${getBizDay()}):\nTržba: ${currentTotal} Kč\nVklad: ${vklad} Kč\nCELKEM: ${currentTotal + vklad} Kč`;
+      navigator.clipboard.writeText(text).then(() => alert("Report zkopírován!"));
+    }
+
+    function showUndo() {
+      const b = document.getElementById('undoBar'); b.style.display = 'flex';
+      setTimeout(() => { b.style.display = 'none'; }, 4000);
+    }
+
+    function undoLast() {
+      currentTotal -= lastPrice; lastPrice = 0; save(); updateUI();
+      document.getElementById('undoBar').style.display = 'none';
+    }
+
+    function clearAll() { if(confirm("Smazat úplně všechna data?")) { localStorage.clear(); location.reload(); } }
+  </script>
+</body>
+</html>
